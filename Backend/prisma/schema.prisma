@@ -1,0 +1,195 @@
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id           Int            @id @default(autoincrement())
+  name         String
+  email        String         @unique
+  password     String
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+
+  enrollments  Enrollment[]
+  reviews      Review[]
+  quizAttempts QuizAttempt[]
+}
+
+model Admin {
+  id        Int      @id @default(autoincrement())
+  name      String
+  email     String   @unique
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  courses   Course[]
+}
+
+model Category {
+  id          Int      @id @default(autoincrement())
+  name        String   @unique
+  description String?  @db.Text
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  courses     Course[]
+}
+
+model Course {
+  id          Int         @id @default(autoincrement())
+  title       String
+  description String      @db.Text
+  price       Decimal     @default(0.00) @db.Decimal(10, 2)
+  thumbnail   String?
+  categoryId  Int
+  adminId     Int
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+
+  category    Category    @relation(fields: [categoryId], references: [id])
+  admin       Admin       @relation(fields: [adminId], references: [id])
+  lessons     Lesson[]
+  enrollments Enrollment[]
+  reviews     Review[]
+  quizzes     Quiz[]
+}
+
+model Lesson {
+  id          Int      @id @default(autoincrement())
+  title       String
+  description String?  @db.Text
+  videoUrl    String?
+  position    Int
+  courseId    Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  course      Course   @relation(fields: [courseId], references: [id])
+}
+
+model Enrollment {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  courseId   Int
+  status     String   @default("ACTIVE")
+  enrolledAt DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  user       User     @relation(fields: [userId], references: [id])
+  course     Course   @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+}
+
+model Review {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  courseId  Int
+  rating    Int
+  comment   String?  @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user      User     @relation(fields: [userId], references: [id])
+  course    Course   @relation(fields: [courseId], references: [id])
+
+  @@unique([userId, courseId])
+}
+model WebsiteReview {
+  id        Int      @id @default(autoincrement())
+  name      String
+  rating    Int
+  comment   String   @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model Quiz {
+  id          Int        @id @default(autoincrement())
+  title       String
+  description String?    @db.Text
+  courseId    Int
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  course      Course     @relation(fields: [courseId], references: [id])
+  questions   Question[]
+  attempts    QuizAttempt[]
+}
+
+model Question {
+  id           Int             @id @default(autoincrement())
+  questionText String          @db.Text
+  marks        Int             @default(1)
+  quizId       Int
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  quiz         Quiz            @relation(fields: [quizId], references: [id])
+  options      QuizOption[]
+  answers      StudentAnswer[]
+}
+
+model QuizOption {
+  id             Int             @id @default(autoincrement())
+  optionText     String          @db.Text
+  isCorrect      Boolean         @default(false)
+  questionId     Int
+  createdAt      DateTime        @default(now())
+
+  question       Question        @relation(fields: [questionId], references: [id])
+  studentAnswers StudentAnswer[]
+}
+
+model QuizAttempt {
+  id          Int             @id @default(autoincrement())
+  userId      Int
+  quizId      Int
+  score       Int             @default(0)
+  startedAt   DateTime        @default(now())
+  submittedAt DateTime?
+
+  user        User            @relation(fields: [userId], references: [id])
+  quiz        Quiz            @relation(fields: [quizId], references: [id])
+  answers     StudentAnswer[]
+}
+
+model StudentAnswer {
+  id               Int          @id @default(autoincrement())
+  attemptId        Int
+  questionId       Int
+  selectedOptionId Int?
+  isCorrect        Boolean      @default(false)
+  createdAt        DateTime     @default(now())
+
+  attempt          QuizAttempt  @relation(fields: [attemptId], references: [id])
+  question         Question     @relation(fields: [questionId], references: [id])
+  selectedOption   QuizOption?  @relation(fields: [selectedOptionId], references: [id])
+
+  @@unique([attemptId, questionId])
+}
+
+
+model Conversation {
+  id        Int          @id @default(autoincrement())
+   token     String       @unique
+  title     String?
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  messages  ChatMessage[]
+}
+model ChatMessage {
+  id             Int          @id @default(autoincrement())
+  conversationId Int
+  role           String
+  content        String       @db.Text
+  createdAt      DateTime     @default(now())
+
+  conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+}
